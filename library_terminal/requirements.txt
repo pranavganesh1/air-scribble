@@ -1,0 +1,8 @@
+fastapi==0.115.12
+anyio==4.16.0
+uvicorn==0.34.3
+websockets==15.0.1
+httpx==0.28.1
+opencv-contrib-python==5.1.0.95
+mediapipe==0.10.32
+pytorchvideo==0.1.5
