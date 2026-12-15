@@ -17,6 +17,7 @@ class Session:
         self.query = ''
         self.results = []
         self.book = None
+        self.detail_back = 'results'
         self.suggestions = []
         self.page = 0
         self.generation = 0
@@ -43,6 +44,7 @@ class Session:
         controls = ['PAUSE' if self.phase == 'writing' else 'RESUME', 'END']
         if self.query.strip():
             controls.extend(['SPACE', 'DELETE', 'CLEAR', 'SEARCH'])
+            controls.extend('SUGGEST:' + row['id'] for row in self.suggestions)
         return controls
 
     def begin_clip(self):
@@ -64,6 +66,7 @@ class Session:
                            'confidence': confidence if math.isfinite(confidence) else 0}
         if accepted:
             self.edit(self.query + label)
+            self.generation += 1
 
     def edit(self, query):
         self.query = query
@@ -91,11 +94,16 @@ class Session:
             self.phase = 'results'
         elif action.startswith('BOOK:'):
             self.book = next(row for row in self.page_rows() if row['id'] == action[5:])
+            self.detail_back = 'results'
+            self.phase = 'details'
+        elif action.startswith('SUGGEST:'):
+            self.book = next(row for row in self.suggestions if row['id'] == action[8:])
+            self.detail_back = self.phase
             self.phase = 'details'
         elif action in ('PREVIOUS', 'NEXT'):
             self.page += 1 if action == 'NEXT' else -1
         elif action == 'BACK':
-            self.phase = {'details': 'results', 'results': 'paused', 'confirm': self.previous}[self.phase]
+            self.phase = {'details': self.detail_back, 'results': 'paused', 'confirm': self.previous}[self.phase]
         elif action == 'END':
             self.previous = self.phase
             self.phase = 'confirm'
@@ -116,5 +124,6 @@ class Session:
         return {'phase': self.phase, 'query': self.query, 'suggestions': self.suggestions,
                 'results': self.page_rows(), 'resultCount': len(self.results), 'page': self.page,
                 'book': self.book if self.phase == 'details' else None, 'targets': self.targets(),
+                'detailBack': self.detail_back,
                 'prediction': self.prediction, 'busy': self.pending is not None,
                 'generation': self.generation}

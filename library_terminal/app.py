@@ -153,7 +153,11 @@ class Controller:
                         self.session.complete_clip(self.session.begin_clip(), char, 1.0)
 
     def snapshot(self):
+        now = time.monotonic()
+        sample = self.vision.sample if self.vision else None
+        fresh = sample is not None and now - sample.time <= .28
         return {**self.session.state(), 'pointer': self.pointer,
+                'handDetected': fresh and sample.tip is not None,
                 'captured': len(self.clip.frames) if self.clip else 0,
                 'shortStroke': self.short_stroke,
                 'cooling': self.session.phase == 'writing' and not self.pointer
